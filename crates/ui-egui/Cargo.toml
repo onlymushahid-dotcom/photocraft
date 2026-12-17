@@ -45,7 +45,7 @@ craft-psd = { workspace = true }
 # here so this crate builds on its own (`cargo test -p photocraft-ui-egui`) and in the browser build.
 egui = { workspace = true, features = ["serde"] }
 egui_extras = { version = "0.37", default-features = false, features = ["svg"] }
-eframe = { workspace = true, features = ["wgpu", "accesskit", "clipboard"] }
+eframe = { workspace = true, features = ["wgpu", "clipboard"] }
 rustc-hash = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -114,3 +114,7 @@ test = true
 # The system trash needs the `trash` crate, which has no Android backend.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 craft = { workspace = true, features = ["platform-trash"] }
+
+# accesskit (screen readers) only works with eframe on desktop; Android uses native-activity without it.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+eframe = { workspace = true, features = ["accesskit"] }
