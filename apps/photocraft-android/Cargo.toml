@@ -1,0 +1,24 @@
+[package]
+name = "photocraft-android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# The library the Android activity loads: lib/arm64-v8a/libphotocraft.so
+name = "photocraft"
+crate-type = ["cdylib"]
+
+[dependencies]
+photocraft-engine = { path = "../../crates/engine" }
+photocraft-ui-egui = { path = "../../crates/ui-egui" }
+craft = { workspace = true, features = ["ui", "menu"] }
+egui = { workspace = true }
+log = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# The same eframe features as the Drawiit Android app: wgpu renderer, native activity.
+eframe = { workspace = true, features = ["default_fonts", "wgpu", "android-native-activity"] }
+android-activity = { version = "=0.6.1", features = ["native-activity"] }
+android_logger = "=0.15.1"
