@@ -116,5 +116,5 @@ test = true
 craft = { workspace = true, features = ["platform-trash"] }
 
 # accesskit (screen readers) only works with eframe on desktop; Android uses native-activity without it.
-[target.'cfg(not(target_os = "android"))'.dependencies]
+
 eframe = { workspace = true, features = ["accesskit"] }
