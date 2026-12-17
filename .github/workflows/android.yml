@@ -38,8 +38,9 @@ jobs:
           ndk-version: ${{ env.ANDROID_NDK_VERSION }}
 
       - name: Set up Rust with Android target
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.100.0
         with:
+          toolchain: 1.100.0
           targets: aarch64-linux-android
 
       - name: Cache cargo
