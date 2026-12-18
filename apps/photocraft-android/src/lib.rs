@@ -107,6 +107,9 @@ impl eframe::App for AndroidShell {
     }
 }
 
+/// The phone layout: the editor starts in full screen. Set false to return to the desktop layout.
+const PHONE_LAYOUT: bool = true;
+
 #[unsafe(no_mangle)]
 fn android_main(app: android_activity::AndroidApp) {
     android_logger::init_once(
@@ -139,7 +142,12 @@ fn android_main(app: android_activity::AndroidApp) {
             let ctx = cc.egui_ctx.clone();
             // The desktop's startup without a window: fonts, the craft shell, image loaders and the theme.
             PhotocraftApp::setup_context(&ctx, Default::default());
-            let editor = PhotocraftApp::with_context(ctx, Session::new(), Services::default());
+            let mut editor = PhotocraftApp::with_context(ctx, Session::new(), Services::default());
+            // Phone layout: start in full screen, so the canvas fills the phone. The touch bar's Full screen
+            // button brings the chrome back. Set PHONE_LAYOUT to false to return to the desktop layout.
+            if PHONE_LAYOUT {
+                editor.ui.view.screen_mode = craft::ui::shell::ScreenMode::FullScreen;
+            }
             Ok(Box::new(AndroidShell { app: editor, mods: Default::default() }))
         }),
     );

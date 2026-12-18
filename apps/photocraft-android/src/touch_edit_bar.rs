@@ -23,7 +23,7 @@ pub struct TouchModifiers {
     pub font_manager: bool,
 }
 
-const BUTTON: Vec2 = Vec2::new(56.0, 36.0);
+const BUTTON: Vec2 = Vec2::new(64.0, 52.0); // about 48dp and up, a finger's target
 
 /// The panels the strip can hide or show: (button label, window command id). `window.panel.<id>`
 /// with `show` true or false sets a panel.
@@ -124,7 +124,7 @@ fn panel_strip(app: &mut PhotocraftApp, ctx: &Context, mods: &mut TouchModifiers
                     ui.vertical(|ui| {
                         for (i, (label, id)) in PANELS.iter().enumerate() {
                             let on = mods.panels[i];
-                            let button = Button::new(*label).selected(on).min_size(Vec2::new(76.0, 34.0));
+                            let button = Button::new(*label).selected(on).min_size(Vec2::new(88.0, 48.0));
                             if ui.add(button).clicked() {
                                 mods.panels[i] = !on;
                                 let _ = app.run(&format!("window.panel.{id}"), json!({"show": !on}));
