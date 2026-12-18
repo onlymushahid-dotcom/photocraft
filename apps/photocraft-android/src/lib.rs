@@ -111,6 +111,13 @@ fn android_main(app: android_activity::AndroidApp) {
             .with_tag("photocraft"),
     );
     log::info!("Photocraft starting");
+    // Scratch files go to the app's own folder: /data/local/tmp is not writable on Android.
+    if let Some(dir) = app.internal_data_path() {
+        let tmp = dir.join("tmp");
+        let _ = std::fs::create_dir_all(&tmp);
+        // SAFETY: set before any other thread starts and before the editor reads the environment.
+        unsafe { std::env::set_var("TMPDIR", &tmp) };
+    }
     install_panic_log();
     start_heartbeat();
     log_append("Photocraft started. If you see this but no PANIC below, the app was closed by Android.\n");

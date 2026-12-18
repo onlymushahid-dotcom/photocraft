@@ -490,7 +490,8 @@ impl Default for Workspace {
             open_documents_as_tabs: true,
             enable_floating_document_window_docking: true,
             large_tabs: false,
-            enable_narrow_options_bar: false,
+            // On Android the phone is narrow: the compact options bar fits the text options on one row.
+            enable_narrow_options_bar: cfg!(target_os = "android"),
             remember_workspace_changes: true,
         }
     }
