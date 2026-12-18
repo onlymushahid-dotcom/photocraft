@@ -1,17 +1,18 @@
-//! The floating touch bar: Shift, Ctrl and Alt keys, New layer and Font, then Undo, Redo, Copy, Paste, Dup and Del.
-//! Each button runs the same command as the menus, so it shares the undo history. Dup is a copy
-//! followed by a paste. Del is the Clear command (`edit.clear`), which removes the selection.
+//! The floating touch bar: Shift, Ctrl and Alt keys, New layer and Font, then Undo, Redo, Copy,
+//! Paste, Dup and Del. Each button runs the same command as the menus, so it shares the undo
+//! history. Dup is a copy followed by a paste. Del is the Clear command (`edit.clear`).
 
-use egui::{Button, Context, Vec2};
+use egui::{Button, Context, ScrollArea, TextEdit, Vec2};
 use photocraft_ui_egui::PhotocraftApp;
 use serde_json::json;
 
-/// The sticky modifier keys set from the bar.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+/// The sticky modifier keys, and the text typed into the font search.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TouchModifiers {
     pub shift: bool,
     pub ctrl: bool,
     pub alt: bool,
+    pub font_query: String,
 }
 
 /// Draws the bar in the bottom-left corner over the canvas.
@@ -34,17 +35,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &Context, mods: &mut TouchModifiers) {
                     if ui.add(Button::new("New layer").min_size(size)).clicked() {
                         run(app, "layer.new.layer");
                     }
-                    let current = app.ui.tool_options.type_font.clone();
-                    egui::ComboBox::from_id_salt("touch_font")
-                        .selected_text(current.clone())
-                        .width(size.x * 2.0)
-                        .show_ui(ui, |ui| {
-                            for name in photocraft_ui_egui::font_family_names() {
-                                if ui.selectable_label(name == current, &name).clicked() {
-                                    app.ui.tool_options.type_font = name;
-                                }
-                            }
-                        });
+                    font_menu(app, ui, mods);
                 });
                 ui.horizontal(|ui| {
                     if ui.add(Button::new("Undo").min_size(size)).clicked() {
@@ -66,6 +57,32 @@ pub fn show(app: &mut PhotocraftApp, ctx: &Context, mods: &mut TouchModifiers) {
                 });
             });
         });
+}
+
+/// A menu with a search box on top: type part of a font name and the list narrows to the matches.
+fn font_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui, mods: &mut TouchModifiers) {
+    let current = app.ui.tool_options.type_font.clone();
+    ui.menu_button(format!("Font: {current}"), |ui| {
+        ui.set_min_width(240.0);
+        ui.add(
+            TextEdit::singleline(&mut mods.font_query)
+                .hint_text("Search fonts")
+                .desired_width(f32::INFINITY),
+        );
+        let query = mods.font_query.trim().to_lowercase();
+        ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+            for name in photocraft_ui_egui::font_family_names() {
+                if !query.is_empty() && !name.to_lowercase().contains(&query) {
+                    continue;
+                }
+                if ui.selectable_label(name == current, &name).clicked() {
+                    app.ui.tool_options.type_font = name;
+                    mods.font_query.clear();
+                    ui.close();
+                }
+            }
+        });
+    });
 }
 
 fn run(app: &mut PhotocraftApp, id: &str) {
