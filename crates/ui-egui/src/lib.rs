@@ -202,6 +202,11 @@ pub use input::spring_tools;
 pub use input::stylus;
 use input::tool_shortcuts;
 pub use input::touch_twins;
+/// The installed and served font families, for the touch bar's font menu (the same list as the options bar).
+pub fn font_family_names() -> Vec<String> {
+    tools::type_tool::font_families().to_vec()
+}
+
 pub use input::window_keys;
 pub use menus::enable_rules;
 pub use menus::native_menu;

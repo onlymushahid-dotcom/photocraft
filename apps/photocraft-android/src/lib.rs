@@ -12,6 +12,8 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
+mod touch_edit_bar;
+
 use egui::Context;
 use photocraft_engine::Session;
 use photocraft_ui_egui::{PhotocraftApp, Services};
@@ -75,6 +77,7 @@ fn install_panic_log() {
 /// Photocraft's own app, with the touch-twin filter the browser shell puts in front of it.
 struct AndroidShell {
     app: Box<PhotocraftApp>,
+    mods: touch_edit_bar::TouchModifiers,
 }
 
 impl eframe::App for AndroidShell {
@@ -95,6 +98,7 @@ impl eframe::App for AndroidShell {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         set_stage("ui");
         eframe::App::ui(&mut *self.app, ui, frame);
+        touch_edit_bar::show(&mut self.app, ui.ctx(), &mut self.mods);
         set_stage("ui done");
     }
 
@@ -136,7 +140,7 @@ fn android_main(app: android_activity::AndroidApp) {
             // The desktop's startup without a window: fonts, the craft shell, image loaders and the theme.
             PhotocraftApp::setup_context(&ctx, Default::default());
             let editor = PhotocraftApp::with_context(ctx, Session::new(), Services::default());
-            Ok(Box::new(AndroidShell { app: editor }))
+            Ok(Box::new(AndroidShell { app: editor, mods: Default::default() }))
         }),
     );
 

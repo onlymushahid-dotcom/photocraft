@@ -16,6 +16,7 @@ photocraft-ui-egui = { path = "../../crates/ui-egui" }
 craft = { workspace = true, features = ["ui", "menu"] }
 egui = { workspace = true }
 log = { workspace = true }
+serde_json = { workspace = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # The same eframe features as the Drawiit Android app: wgpu renderer, native activity.

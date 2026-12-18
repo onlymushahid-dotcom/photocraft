@@ -18,6 +18,7 @@ mod controls;
 mod defaults;
 mod editing;
 mod fonts;
+pub(crate) use fonts::families as font_families;
 mod host;
 mod insertion_style;
 mod layout;
