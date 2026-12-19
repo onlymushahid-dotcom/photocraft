@@ -10,6 +10,8 @@
 #![cfg(target_os = "android")]
 
 use std::sync::atomic::{AtomicUsize, Ordering};
+mod picker;
+
 use std::sync::Mutex;
 
 mod touch_edit_bar;
@@ -78,6 +80,8 @@ fn install_panic_log() {
 struct AndroidShell {
     app: Box<PhotocraftApp>,
     mods: touch_edit_bar::TouchModifiers,
+    file_panels: craft::dialogs::service::FilePanels,
+    picker: picker::Picker,
 }
 
 impl eframe::App for AndroidShell {
@@ -98,11 +102,9 @@ impl eframe::App for AndroidShell {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         set_stage("ui");
         eframe::App::ui(&mut *self.app, ui, frame);
-        if !self.mods.fonts_loaded {
-            touch_edit_bar::load_saved_fonts(&mut self.app, ui.ctx(), &mut self.mods);
-        }
-        // Retries the type layers that were busy when a font arrived.
-        photocraft_ui_egui::served_fonts::install(&mut self.app, ui.ctx(), Vec::new());
+        craft::ui::shell::WindowDialogs::of(ui.ctx(), &craft::ui::runtime::env::WindowKey::main())
+            .with(|dialogs| self.file_panels.pump_with(dialogs, Some(&*frame)));
+        self.picker.show(ui.ctx());
         touch_edit_bar::show(&mut self.app, ui.ctx(), &mut self.mods);
         set_stage("ui done");
     }
@@ -125,7 +127,6 @@ fn android_main(app: android_activity::AndroidApp) {
     log::info!("Photocraft starting");
     // Scratch files go to the app's own folder: /data/local/tmp is not writable on Android.
     if let Some(dir) = app.internal_data_path() {
-        touch_edit_bar::set_font_store(dir.join("fonts"));
         let tmp = dir.join("tmp");
         let _ = std::fs::create_dir_all(&tmp);
         // SAFETY: set before any other thread starts and before the editor reads the environment.
@@ -148,13 +149,23 @@ fn android_main(app: android_activity::AndroidApp) {
             let ctx = cc.egui_ctx.clone();
             // The desktop's startup without a window: fonts, the craft shell, image loaders and the theme.
             PhotocraftApp::setup_context(&ctx, Default::default());
-            let mut editor = PhotocraftApp::with_context(ctx, Session::new(), Services::default());
+            // The file dialogs: the editor asks for Open, Save and Export through this service; the in-app
+            // picker answers them, and the shell pumps the dialogs each frame (see `ui`).
+            let wake_ctx = ctx.clone();
+            let (files, file_panels) = craft::dialogs::service::FileService::new(
+                craft::dialogs::Wake::new(move || wake_ctx.request_repaint()),
+            );
+            let mut editor = PhotocraftApp::with_context(
+                ctx,
+                Session::new(),
+                Services { files: Some(std::sync::Arc::new(files)), ..Default::default() },
+            );
             // Phone layout: start in full screen, so the canvas fills the phone. The touch bar's Full screen
             // button brings the chrome back. Set PHONE_LAYOUT to false to return to the desktop layout.
             if PHONE_LAYOUT {
                 editor.ui.view.screen_mode = craft::ui::shell::ScreenMode::FullScreen;
             }
-            Ok(Box::new(AndroidShell { app: editor, mods: Default::default() }))
+            Ok(Box::new(AndroidShell { app: editor, mods: Default::default(), file_panels, picker: Default::default() }))
         }),
     );
 
