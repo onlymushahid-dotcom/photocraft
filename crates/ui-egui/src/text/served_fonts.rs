@@ -99,6 +99,23 @@ pub fn install(app: &mut PhotocraftApp, ctx: &egui::Context, delivered: Vec<(Str
     }
 }
 
+/// Installs a font file (TTF, OTF, TTC or OTC) inside the app only, not on the device: the families
+/// join the font menus and documents, and type layers that were drawn without them are redrawn.
+/// Returns the families the file holds, empty when it is not a usable font.
+pub fn install_user_font(app: &mut PhotocraftApp, ctx: &egui::Context, bytes: Vec<u8>) -> Vec<String> {
+    let mut families: Vec<String> = Vec::new();
+    for face in craft::font_catalog::sfnt::read_faces_bytes(&bytes) {
+        if !families.contains(&face.family) {
+            families.push(face.family);
+        }
+    }
+    let Some(first) = families.first().cloned() else {
+        return families;
+    };
+    install(app, ctx, vec![(first, bytes)]);
+    families
+}
+
 /// Adds to `layers` the type layers to redraw once `families` arrive (served, or installed while
 /// the app runs: `installed_fonts`), in every open document and in its first History snapshot
 /// (the document as opened), which is checked on its own: since then its layers may have been

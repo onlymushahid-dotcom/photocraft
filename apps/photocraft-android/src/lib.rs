@@ -98,6 +98,11 @@ impl eframe::App for AndroidShell {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         set_stage("ui");
         eframe::App::ui(&mut *self.app, ui, frame);
+        if !self.mods.fonts_loaded {
+            touch_edit_bar::load_saved_fonts(&mut self.app, ui.ctx(), &mut self.mods);
+        }
+        // Retries the type layers that were busy when a font arrived.
+        photocraft_ui_egui::served_fonts::install(&mut self.app, ui.ctx(), Vec::new());
         touch_edit_bar::show(&mut self.app, ui.ctx(), &mut self.mods);
         set_stage("ui done");
     }
@@ -120,6 +125,7 @@ fn android_main(app: android_activity::AndroidApp) {
     log::info!("Photocraft starting");
     // Scratch files go to the app's own folder: /data/local/tmp is not writable on Android.
     if let Some(dir) = app.internal_data_path() {
+        touch_edit_bar::set_font_store(dir.join("fonts"));
         let tmp = dir.join("tmp");
         let _ = std::fs::create_dir_all(&tmp);
         // SAFETY: set before any other thread starts and before the editor reads the environment.
